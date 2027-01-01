@@ -33,21 +33,35 @@ jobs:
         run: |
           sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
-      - name: Extract VoiceControlAI
+      - name: Find and Extract Project ZIP
         run: |
           mkdir -p extracted
-          ZIP=$(find . -maxdepth 1 -iname 'VoiceControlAI_Silent_Package.zip' | head -n 1)
-          test -n "$ZIP" || {
+
+          ZIP=$(find . -maxdepth 1 -type f \
+            -iname 'VoiceControlAI_Silent_Package*.zip' \
+            | sort | tail -n 1)
+
+          if [ -z "$ZIP" ]; then
             echo "Project ZIP not found"
             exit 1
-          }
+          fi
+
+          echo "Using project: $ZIP"
           unzip -q "$ZIP" -d extracted
 
-      - name: Locate Project
+      - name: Locate Android Project
         run: |
           SETTINGS=$(find extracted -name settings.gradle.kts | head -n 1)
-          test -n "$SETTINGS"
-          echo "PROJECT_DIR=$(dirname "$SETTINGS")" >> "$GITHUB_ENV"
+
+          if [ -z "$SETTINGS" ]; then
+            echo "settings.gradle.kts not found"
+            exit 1
+          fi
+
+          PROJECT_DIR=$(dirname "$SETTINGS")
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+
+          echo "Project directory: $PROJECT_DIR"
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -57,7 +71,7 @@ jobs:
       - name: Build Debug APK
         run: |
           cd "$PROJECT_DIR"
-          gradle --no-daemon :app:assembleDebug --stacktrace
+          gradle --no-daemon :app:assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
