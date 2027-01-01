@@ -36,7 +36,7 @@ jobs:
       - name: Extract VoiceControlAI
         run: |
           mkdir -p extracted
-          ZIP=$(find . -maxdepth 1 -iname 'VoiceControlAI_Project_Package_FIXED.zip' | head -n 1)
+          ZIP=$(find . -maxdepth 1 -iname 'VoiceControlAI_Silent_Package.zip' | head -n 1)
           test -n "$ZIP" || {
             echo "Project ZIP not found"
             exit 1
